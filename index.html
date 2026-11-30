@@ -1,0 +1,2378 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>잠시 살아도 잘 살도록 · 나만의 아지트 지도</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FAF6EC;
+      --card: #FFFFFF;
+      --green: #245943;
+      --green-light: #E8F2EA;
+      --brown: #4A3520;
+      --muted: #7C6A56;
+      --border: #E2D9C5;
+      --accent: #D07D3E;
+      --danger: #C94A38;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background: var(--bg);
+      color: var(--brown);
+      line-height: 1.55;
+      padding-bottom: 60px;
+    }
+    .wrap { max-width: 780px; margin: 0 auto; padding: 18px 14px; }
+    .hero {
+      background: linear-gradient(135deg, #FFFDF7 0%, #F5ECDA 100%);
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      padding: 24px 18px;
+      text-align: center;
+      margin-bottom: 16px;
+      box-shadow: 0 6px 20px rgba(74, 53, 32, 0.05);
+    }
+    .badge {
+      display: inline-block;
+      background: var(--green);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 13px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .hero h1 {
+      font-family: 'Gowun Batang', serif;
+      font-size: 27px;
+      color: var(--brown);
+      margin-bottom: 6px;
+    }
+    .hero p { font-size: 14px; color: var(--muted); }
+
+    /* Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      background: #FFFDF8;
+      border: 1.5px solid var(--border);
+      color: var(--brown);
+      border-radius: 14px;
+      padding: 12px 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s;
+    }
+    .tab-btn.active {
+      background: var(--green);
+      color: #fff;
+      border-color: var(--green);
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      padding: 20px 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 16px rgba(74, 53, 32, 0.04);
+    }
+    .sec-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--green);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .search-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    input[type="text"], textarea, select {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      font-size: 14.5px;
+      font-family: inherit;
+      background: #FFFDF9;
+      color: var(--brown);
+      outline: none;
+    }
+    input:focus, textarea:focus, select:focus { border-color: var(--green); background: #fff; }
+    .btn {
+      background: var(--green);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+    .btn:active { opacity: 0.85; }
+    .btn-sub { background: var(--accent); width: 100%; padding: 14px; font-size: 16px; margin-top: 8px; }
+    .btn-outline { background: #fff; color: var(--green); border: 1.5px solid var(--green); padding: 8px 12px; font-size: 13px; }
+
+    #searchResults {
+      display: none;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+      margin-bottom: 10px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .sr-item { padding: 10px 12px; border-bottom: 1px solid #F2ECE0; cursor: pointer; font-size: 13.5px; }
+    .sr-item:last-child { border-bottom: none; }
+    .sr-item:hover { background: var(--green-light); }
+    .sr-sub { font-size: 12px; color: var(--muted); }
+
+    #map, #viewMap {
+      width: 100%;
+      height: 310px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      margin-bottom: 12px;
+      z-index: 1;
+    }
+    #viewMap { height: 390px; }
+    /* 카카오맵 위에 얹는 둥지 핀(HTML 오버레이) */
+    .nest-pin { cursor: pointer; }
+    .nest-pin img { display: block; }
+    .picked-info {
+      background: var(--green-light);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font-size: 13px;
+      color: var(--green);
+      margin-bottom: 14px;
+      display: none;
+    }
+    .field { margin-bottom: 13px; }
+    label { display: block; font-size: 13.5px; font-weight: 700; margin-bottom: 5px; }
+    .req { color: var(--danger); }
+
+    /* Nest Post-it Live Preview */
+    .preview-wrap { display: flex; flex-direction: column; align-items: center; margin: 8px 0 6px; }
+    .nest-circle {
+      position: relative;
+      width: 276px;
+      height: 276px;
+      background: url('./pins/nest_postit_bg.png') center/contain no-repeat;
+      filter: drop-shadow(0 8px 18px rgba(74, 53, 32, 0.22));
+      text-align: left;
+    }
+    .nest-egg-badge {
+      position: absolute;
+      top: 46px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    .nest-place {
+      position: absolute;
+      top: 83px;
+      left: 114px;
+      right: 62px;
+      font-weight: 700;
+      font-size: 12.5px;
+      color: #3E2A16;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .nest-reason-l1 {
+      position: absolute;
+      top: 112px;
+      left: 114px;
+      right: 66px;
+      font-size: 11.5px;
+      color: #4A3520;
+      line-height: 1.3;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .nest-reason-l2 {
+      position: absolute;
+      top: 144px;
+      left: 76px;
+      right: 66px;
+      font-size: 11.5px;
+      color: #4A3520;
+      line-height: 1.3;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .nest-reason-l3 {
+      position: absolute;
+      top: 174px;
+      left: 84px;
+      right: 74px;
+      max-height: 36px;
+      font-size: 9.8px;
+      color: #4A3520;
+      line-height: 1.32;
+      word-break: break-all;
+      overflow-wrap: anywhere;
+      overflow: hidden;
+    }
+    .nest-nick {
+      position: absolute;
+      bottom: 54px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 10.5px;
+      color: #7C6A56;
+      white-space: nowrap;
+    }
+    .toast {
+      display: none;
+      background: #245943;
+      color: #fff;
+      padding: 13px 16px;
+      border-radius: 14px;
+      margin-top: 12px;
+      font-size: 14px;
+      text-align: center;
+    }
+
+    /* Region Filter Chips */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .chip {
+      border: 1.5px solid var(--border);
+      background: #FFFDF9;
+      color: var(--brown);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .chip.active {
+      background: var(--green);
+      color: #fff;
+      border-color: var(--green);
+    }
+
+    /* Nest List Cards */
+    .nest-list { display: grid; gap: 10px; }
+    .nest-item {
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 14px;
+      background: #FFFDF9;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .nest-item-tag {
+      display: inline-block;
+      background: var(--green-light);
+      color: var(--green);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+    }
+    /* 카드 머리줄: 권역·주소 배지(왼쪽) + 철새 스티커(오른쪽 위) */
+    .nest-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+    .nest-head .nest-item-tag {
+      margin-bottom: 0;
+      min-width: 0;
+      max-width: 100%;
+      line-height: 1.4;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .nest-item h4 { font-size: 15px; margin-bottom: 3px; }
+    .nest-item p { font-size: 13.5px; color: #5C4A34; margin-bottom: 4px; }
+    .nest-item small { font-size: 12px; color: var(--muted); }
+    .empty-box { text-align: center; padding: 28px 12px; color: var(--muted); font-size: 14px; }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(34, 24, 14, 0.52);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal-box {
+      background: #FFFDF8;
+      border: 2px solid var(--border);
+      border-radius: 22px;
+      max-width: 390px;
+      width: 100%;
+      padding: 26px 20px 20px;
+      text-align: center;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.22);
+      animation: popIn 0.18s ease-out;
+    }
+    @keyframes popIn {
+      from { transform: scale(0.92); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .modal-icon { font-size: 42px; margin-bottom: 8px; }
+    .modal-box h3 { font-size: 19px; color: var(--green); margin-bottom: 8px; }
+    .modal-box p { font-size: 14px; color: var(--muted); margin-bottom: 18px; }
+    .modal-actions { display: grid; gap: 8px; }
+    .btn-ghost { background: #F4EFE4; color: var(--brown); }
+
+    /* Photo upload (write tab) */
+    .photo-picker {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1.5px dashed #CBBFA6;
+      background: #FFFDF9;
+      border-radius: 14px;
+      padding: 17px 12px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--green);
+      cursor: pointer;
+      text-align: center;
+    }
+    .photo-picker:active { background: var(--green-light); }
+    .photo-hint { font-size: 11.5px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+    .photo-preview {
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1.5px solid var(--border);
+      background: #F4EFE4;
+    }
+    .photo-preview img { display: block; width: 100%; max-height: 240px; object-fit: cover; }
+    .photo-preview-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      background: #FFFDF8;
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .photo-remove {
+      background: #F4EFE4;
+      color: var(--brown);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+
+    /* Place popup modal photo */
+    .pm-photo {
+      border-radius: 16px;
+      overflow: hidden;
+      background: #F4EFE4;
+      border: 1.5px solid var(--border);
+    }
+    .pm-photo img { display: block; width: 100%; max-height: 52vh; object-fit: cover; cursor: zoom-in; }
+    .pm-photo-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 7px;
+    }
+    .pm-nav-btn {
+      background: #FFFDF8;
+      border: 1.5px solid var(--border);
+      color: var(--brown);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .pm-nav-btn:disabled { opacity: 0.35; cursor: default; }
+    .pm-photo-count { font-size: 11.5px; color: var(--muted); }
+    .nest-photo-dot { font-size: 12px; margin-left: 4px; vertical-align: middle; }
+
+    /* Fullscreen photo lightbox */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 10050;
+      background: rgba(20, 14, 8, 0.94);
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+    .lightbox.show { display: flex; }
+    .lightbox img { max-width: 100%; max-height: 92vh; object-fit: contain; border-radius: 8px; }
+    .lightbox-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      width: 38px;
+      height: 38px;
+      font-size: 17px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    /* Grouped reasons */
+    .reason-stack { margin-top: 8px; display: grid; gap: 6px; }
+    .reason-bubble {
+      background: #FAF6EC;
+      border-left: 3px solid var(--green);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 13px;
+      color: #4A3520;
+    }
+    .reason-bubble small { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .btn-comment {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 9px;
+      background: #FFF6E8;
+      color: #9A551C;
+      border: 1.5px solid #E9C79B;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn-comment:hover { background: #FCEAD2; }
+    .btn-kakao {
+      background: #E8F1EB;
+      color: #245943;
+      border: 1px solid #C2D8C8;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .btn-kakao:hover { background: #DCE9E0; border-color: #B3CDBA; }
+    .nest-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 9px;
+    }
+    .nest-actions .btn-comment { margin-top: 0; }
+    .popup-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 9px;
+    }
+    .popup-actions .btn-comment {
+      width: 100%;
+      justify-content: center;
+      margin-top: 0;
+    }
+    .comment-list {
+      max-height: 240px;
+      overflow-y: auto;
+      display: grid;
+      gap: 8px;
+      margin: 12px 0;
+      text-align: left;
+    }
+    .comment-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      background: #FAF6EC;
+      border: 1px solid #EDE2CE;
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+    .comment-bird {
+      width: 34px;
+      height: 34px;
+      object-fit: contain;
+      flex-shrink: 0;
+      background: #fff;
+      border-radius: 50%;
+      padding: 2px;
+      border: 1px solid #E6D8C0;
+    }
+    .comment-body { flex: 1; min-width: 0; }
+    .comment-meta { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+    .comment-meta strong { color: var(--brown); font-size: 12px; }
+    .comment-text { font-size: 13px; color: #3E2A16; line-height: 1.45; word-break: break-word; }
+    .comment-form {
+      display: grid;
+      gap: 7px;
+      border-top: 1px solid #EDE2CE;
+      padding-top: 11px;
+      text-align: left;
+    }
+    .comment-form input, .comment-form textarea {
+      font-size: 13px;
+      padding: 8px 10px;
+    }
+    .count-badge {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      margin-left: 5px;
+      vertical-align: middle;
+    }
+
+    .cat-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .cat-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: #FFFDF9;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--brown);
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.14s;
+    }
+    .cat-btn.active {
+      border-color: var(--green);
+      background: var(--green-light);
+      color: var(--green);
+      box-shadow: 0 2px 6px rgba(36, 89, 67, 0.12);
+    }
+    .egg-dot {
+      display: inline-block;
+      width: 12px;
+      height: 15px;
+      border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%;
+      border: 1.5px solid rgba(74, 53, 32, 0.35);
+      flex-shrink: 0;
+    }
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #FAF6EC;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: var(--brown);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 12px;
+      color: var(--brown);
+      transition: all 0.14s;
+    }
+    .legend-item.active {
+      background: var(--green);
+      color: #fff;
+      border-color: var(--green);
+    }
+
+    /* ── 철새 스티커 좋아요 (공감) ────────────────────────────── */
+    /* 오프라인 둥지 포스트잇에 붙이는 공식 철새 스티커(제비) PNG 를 그대로 쓴다. */
+    .bird-like-img {
+      display: block;
+      object-fit: contain;
+      -webkit-user-drag: none;
+      user-select: none;
+      pointer-events: none;
+    }
+    .like-spark {
+      position: absolute;
+      opacity: 0;
+      transform: scale(0.3) rotate(-25deg);
+      transition: opacity 0.18s ease, transform 0.32s cubic-bezier(0.3, 1.7, 0.5, 1);
+      pointer-events: none;
+    }
+    .like-spark svg { display: block; width: 100%; height: 100%; }
+    .like-spark.spark-a { top: -3px; right: -4px; width: 15px; height: 15px; }
+    .like-spark.spark-b { top: 14px; right: -9px; width: 9px; height: 9px; transition-delay: 0.06s; }
+    .liked .like-spark { opacity: 1; transform: scale(1) rotate(0); }
+
+    .like-pill {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      text-align: left;
+      background: #FFFCF4;
+      border: 1.5px solid #EADFC8;
+      border-radius: 16px;
+      padding: 9px 14px 9px 9px;
+      margin-top: 12px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.18s, border-color 0.18s, transform 0.12s, box-shadow 0.18s;
+    }
+    .like-pill:active { transform: scale(0.985); }
+    /* 팝업에서는 상호명 바로 아래에 붙어 제목줄과 한 덩어리로 읽히도록 간격만 좁힌다 */
+    #pmLikeBtn { margin-top: 9px; }
+    .like-pill.liked { background: #FFF3E2; border-color: #E9BE8A; }
+    .like-sticker {
+      position: relative;
+      width: 48px;
+      height: 58px;
+      flex: 0 0 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.24s ease, opacity 0.24s ease;
+      filter: grayscale(0.2) saturate(1.05) brightness(1.02);
+      opacity: 0.88;
+    }
+    .like-pill .bird-like-img { width: 100%; height: 100%; }
+    .like-pill:hover .like-sticker { opacity: 0.96; }
+    .like-pill.liked .like-sticker {
+      filter: drop-shadow(0 2px 2px rgba(140, 96, 40, 0.22));
+      opacity: 1;
+      transform: rotate(-8deg) scale(1.05);
+    }
+    .like-pill.pop .like-sticker { animation: birdStickPop 0.55s cubic-bezier(0.3, 1.5, 0.5, 1); }
+    @keyframes birdStickPop {
+      0% { transform: scale(0.55) rotate(-30deg); }
+      55% { transform: scale(1.18) rotate(5deg); }
+      100% { transform: scale(1.04) rotate(-8deg); }
+    }
+    .like-txt { min-width: 0; }
+    .like-count { display: block; font-size: 13.5px; font-weight: 700; color: var(--green); line-height: 1.3; }
+    .like-count b { font-size: 16px; }
+    .like-hint { display: block; font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+    .like-pill.liked .like-hint { color: #A9642A; }
+
+    .like-mini {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: #FFF6E8;
+      color: #9A551C;
+      border: 1.5px solid #E9C79B;
+      border-radius: 999px;
+      padding: 2px 10px 2px 4px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      line-height: 1.3;
+    }
+    .like-mini:hover { background: #FCEAD2; }
+    /* 카드 오른쪽 위에 놓일 때: 폭이 줄어들지 않게 고정해 긴 상호명과 겹치지 않는다 */
+    .like-mini.like-head {
+      flex: 0 0 auto;
+      margin-left: auto;
+      padding: 1px 9px 1px 3px;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .like-mini.like-head .bird-like-img { width: 24px; height: 30px; }
+    .like-mini.liked { background: #FCE6C9; border-color: #DFA96A; }
+    .like-mini .bird-like-img {
+      width: 26px;
+      height: 33px;
+      /* 여섯 철새가 각자 색으로 구분되도록 회색기를 살짝만 남긴다 */
+      filter: grayscale(0.2) saturate(1.05);
+      opacity: 0.82;
+      transition: filter 0.2s ease, opacity 0.2s ease, transform 0.24s cubic-bezier(0.34, 1.6, 0.64, 1);
+    }
+    .like-mini:hover .bird-like-img { opacity: 0.95; }
+    .like-mini.liked .bird-like-img { filter: none; opacity: 1; transform: rotate(-8deg) scale(1.04); }
+    @media (max-width: 430px) {
+      .like-sticker { width: 42px; height: 52px; flex: 0 0 42px; }
+      .like-pill { gap: 10px; padding: 8px 12px 8px 8px; }
+      .like-hint { font-size: 11px; }
+    }
+    .like-mini.pop .bird-like-img { animation: birdStickPopSmall 0.5s cubic-bezier(0.3, 1.5, 0.5, 1); }
+    @keyframes birdStickPopSmall {
+      0% { transform: scale(0.5) rotate(-24deg); }
+      60% { transform: scale(1.25) rotate(6deg); }
+      100% { transform: scale(1) rotate(0); }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <span class="badge">드림이룸 페스타 · 나만의 아지트 지도</span>
+    <h1>잠시 살아도 잘 살도록</h1>
+    <p>내가 잘 아는 동네의 최애 장소를 지도 위 작은 ‘둥지’로 남겨주세요</p>
+    <button type="button" class="btn btn-outline" style="margin-top:12px;border-radius:999px;font-size:12.5px;padding:6px 14px;" onclick="openIntroModal()">🪺 ‘둥지와 철새’가 뭐예요?</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('write', this)">🪺 둥지 남기기</button>
+    <button class="tab-btn" onclick="switchTab('map', this)">🗺️ 전국 둥지 지도</button>
+  </div>
+
+  <!-- TAB 1: WRITE -->
+  <div id="panel-write" class="panel active">
+    <div class="card">
+      <div class="sec-title">1. 지도에서 장소 찾기</div>
+      <div class="search-row">
+        <input type="text" id="q" placeholder="식당, 도서관, 카페, 동네 검색 (예: 이천시립도서관)" />
+        <button class="btn" type="button" onclick="searchPlace()">검색</button>
+      </div>
+      <div id="searchResults"></div>
+      <div id="map"></div>
+      <div class="picked-info" id="pickedInfo"></div>
+
+      <div class="field">
+        <label>권역 선택 <span class="req">*</span></label>
+        <select id="region">
+          <option value="이천시">이천시</option>
+          <option value="서울">서울</option>
+          <option value="인천">인천</option>
+          <option value="경기">경기</option>
+          <option value="강원">강원</option>
+          <option value="충청">충청</option>
+          <option value="전라">전라</option>
+          <option value="경상">경상</option>
+          <option value="제주">제주</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>동네 / 상세 위치 <span class="req">*</span></label>
+        <input type="text" id="area" placeholder="지도에서 찍거나 직접 입력 (예: 이천시 창전동)" oninput="updatePreview()" />
+      </div>
+
+      <div class="field">
+        <label>장소 성격 (알 색깔) <span class="req">*</span></label>
+        <div class="cat-grid" id="catGrid"></div>
+      </div>
+
+      <div class="field">
+        <label>최애 장소 이름 <span class="req">*</span></label>
+        <input type="text" id="placeName" placeholder="예: 설봉공원 산책길" oninput="updatePreview()" />
+      </div>
+
+      <div class="field">
+        <label>추천 이유 <span class="req">*</span></label>
+        <textarea id="reason" rows="3" placeholder="이곳을 추천하는 이유를 한두 줄로 적어주세요!" oninput="updatePreview()"></textarea>
+      </div>
+
+      <div class="field">
+        <label>닉네임 (선택)</label>
+        <input type="text" id="nick" placeholder="예: 익명의 둥지지기" oninput="updatePreview()" />
+      </div>
+
+      <div class="field" style="margin-bottom:0;">
+        <label>장소 사진 <span style="font-weight:500;color:var(--muted);">(선택)</span></label>
+        <input type="file" id="photoInput" accept="image/*" style="display:none" onchange="onPhotoPicked(event)" />
+        <div id="photoPicker" class="photo-picker" onclick="document.getElementById('photoInput').click()">📷 사진 선택하기</div>
+        <div id="photoPreviewBox" class="photo-preview" style="display:none;">
+          <img id="photoPreviewImg" alt="장소 사진 미리보기" />
+          <div class="photo-preview-bar">
+            <span id="photoPreviewInfo"></span>
+            <button type="button" class="photo-remove" onclick="removePhoto()">사진 빼기</button>
+          </div>
+        </div>
+        <div class="photo-hint">올리면 자동으로 줄어서 저장돼요 (장당 100~150KB). 사진은 장소를 눌렀을 때 크게 보여요.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title">2. 내 둥지 포스트잇 미리보기</div>
+      <div class="preview-wrap">
+        <div class="nest-circle">
+          <div class="nest-egg-badge" id="pvEgg"></div>
+          <div class="nest-place" id="pvPlace">장소를 입력해 주세요</div>
+          <div class="nest-reason-l1" id="pvReason1">추천 이유가 여기에 표시됩니다</div>
+          <div class="nest-reason-l2" id="pvReason2"></div>
+          <div class="nest-reason-l3" id="pvReason3"></div>
+          <div class="nest-nick" id="pvNick"></div>
+        </div>
+      </div>
+      <button class="btn btn-sub" id="submitBtn" type="button" onclick="submitForm()">🪺 내 둥지 남기기</button>
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+
+  <!-- TAB 2: PUBLIC MAP -->
+  <div id="panel-map" class="panel">
+    <div class="card">
+      <div class="sec-title">
+        <span>🗺️ 전국 둥지 지도 (<span id="publicCount">0</span>)</span>
+        <button class="btn btn-outline" onclick="loadNests()">새로고침</button>
+      </div>
+      <div class="chips" id="publicChips"></div>
+      <div class="legend-bar" id="legendBar"></div>
+      <div class="search-row" style="margin-bottom:10px;">
+        <input type="text" id="publicSearch" placeholder="등록된 둥지 검색 (예: 시립도서관, 조용한, 창전동)" oninput="renderPublic()" />
+      </div>
+      <div id="viewMap"></div>
+      <div class="nest-list" id="publicList"></div>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=b0277ab1320164fe512b7833d698cf74&libraries=services&autoload=false"></script>
+<script>
+  // ▼ 여기에 Google Apps Script 웹앱 URL을 넣으면 모든 방문자가 실시간 공유합니다!
+  const API_URL = "https://script.google.com/macros/s/AKfycbzkl01J6eVYSFVMfhgCWIb2NzcrumnPYa7wndECW0wySz8QfITQ17jl4f9Mt47nkOcb/exec";
+  const REGIONS = ["전체", "이천시", "서울", "인천", "경기", "강원", "충청", "전라", "경상", "제주"];
+  const REGION_CENTERS = {
+    "전체": [36.35, 127.85, 7],
+    "이천시": [37.272, 127.435, 11],
+    "서울": [37.5665, 126.978, 11],
+    "인천": [37.456, 126.705, 11],
+    "경기": [37.413, 127.518, 9],
+    "강원": [37.822, 128.155, 9],
+    "충청": [36.635, 127.491, 9],
+    "전라": [35.35, 127.0, 9],
+    "경상": [35.85, 128.75, 8],
+    "제주": [33.38, 126.55, 10]
+  };
+
+  let allNests = [];
+  let allComments = [];
+  window._placeMap = {};
+  let activeCommentPlaceKey = null;
+
+  const BIRD_FILES = [
+    "birds/bird_1.png",
+    "birds/bird_2.png",
+    "birds/bird_3.png",
+    "birds/bird_4.png",
+    "birds/bird_5.png",
+    "birds/bird_6.png"
+  ];
+
+  // ── 철새 스티커(공감) 그림 ──────────────────────────────────────
+  // 오프라인 둥지 포스트잇에 붙이는 ‘철새 스티커’ 인쇄본 6종(제비·꾀꼬리·큰유리새·
+  // 황여새·딱새·유리딱새)을 화면용으로 줄여 둔 birds/bird_like_1~6.png 를 쓴다.
+  // 한 장소는 늘 같은 철새가 보이고(장소 이름 해시), 스티커를 붙이는 순간
+  // 1~6 중 하나를 새로 뽑아 기기에 기억해 두었다가 목록 카드와 팝업에 함께 보여준다.
+  const LIKE_STICKER_FILES = [
+    'birds/bird_like_1.png',   // 제비
+    'birds/bird_like_2.png',   // 꾀꼬리
+    'birds/bird_like_3.png',   // 큰유리새
+    'birds/bird_like_4.png',   // 황여새
+    'birds/bird_like_5.png',   // 딱새
+    'birds/bird_like_6.png'    // 유리딱새
+  ];
+  const LIKE_STICKER_SRC = LIKE_STICKER_FILES[0];   // 첫 그림이 뜨기 전 기본값
+  const LIKE_PICK_LS_KEY = 'staywell_bird_pick_v1';
+  const LIKE_SPARK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
+    + '<path d="M12 1.4 14 7.4 20 9.4 14 11.4 12 17.4 10 11.4 4 9.4 10 7.4Z" fill="#E9A33F"/></svg>';
+
+  function stickerPickStore() {
+    try { return JSON.parse(localStorage.getItem(LIKE_PICK_LS_KEY) || '{}') || {}; } catch (_) { return {}; }
+  }
+  function setStickerPick(key, idx) {
+    const s = stickerPickStore();
+    s[key] = idx;
+    try { localStorage.setItem(LIKE_PICK_LS_KEY, JSON.stringify(s)); } catch (_) {}
+  }
+  // 이 장소에 보여줄 철새 번호(0~5)
+  function stickerIndexOf(key) {
+    const saved = stickerPickStore()[key];
+    if (Number.isInteger(saved) && saved >= 0 && saved < LIKE_STICKER_FILES.length) return saved;
+    // 아직 붙이기 전: 장소 이름 해시로 정해 두어 새로고침해도 같은 철새가 보인다
+    const s = String(key || '');
+    let h = 0;
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return h % LIKE_STICKER_FILES.length;
+  }
+  // 스티커를 붙이는 순간: 지금 보이던 철새 말고 다른 철새를 하나 뽑아 기억한다
+  function pickStickerOnAttach(key) {
+    const cur = stickerIndexOf(key);
+    const pool = LIKE_STICKER_FILES.map((_, i) => i).filter(i => i !== cur);
+    const next = pool[Math.floor(Math.random() * pool.length)];
+    setStickerPick(key, next);
+    return next;
+  }
+  function birdStickerSrc(key) {
+    return LIKE_STICKER_FILES[stickerIndexOf(key)] || LIKE_STICKER_SRC;
+  }
+
+  function birdStickerImg(key) {
+    return `<img class="bird-like-img" src="${birdStickerSrc(key)}" alt="" aria-hidden="true" draggable="false" decoding="async" />`;
+  }
+
+  // 장소 팝업 버튼: 스티커 + 붙였을 때 톡 터지는 반짝이
+  function birdStickerMarkup(key) {
+    return `<span class="like-spark spark-a">${LIKE_SPARK_SVG}</span>`
+      + `<span class="like-spark spark-b">${LIKE_SPARK_SVG}</span>`
+      + birdStickerImg(key);
+  }
+
+  // 같은 장소의 목록 카드·팝업 스티커가 같은 철새를 가리키게 맞춘다
+  function syncStickerSrc(key) {
+    if (!key) return;
+    const src = birdStickerSrc(key);
+    document.querySelectorAll('.like-mini').forEach(btn => {
+      if (btn.getAttribute('data-key') !== key) return;
+      const img = btn.querySelector('.bird-like-img');
+      if (img && img.getAttribute('src') !== src) img.setAttribute('src', src);
+    });
+    const modalImg = document.querySelector('#pmLikeSticker .bird-like-img');
+    if (modalImg && placeModalKey === key && modalImg.getAttribute('src') !== src) {
+      modalImg.setAttribute('src', src);
+    }
+  }
+
+  function encodeComment(birdIdx, text) {
+    return `[B${birdIdx}] ${text}`;
+  }
+
+  function decodeComment(c) {
+    const raw = String(c.reason || '');
+    const m = raw.match(/^\[B([1-6])\]\s*([\s\S]*)$/);
+    if (m) {
+      return { birdSrc: BIRD_FILES[parseInt(m[1], 10) - 1], text: m[2] };
+    }
+    // 시트에서 분류 열에 '철새 한마디 (B5)' 또는 'B5' 형태로 저장된 경우
+    const bm = String(c.category || '').match(/B([1-6])/);
+    if (bm) {
+      return { birdSrc: BIRD_FILES[parseInt(bm[1], 10) - 1], text: raw };
+    }
+    const seedStr = String(c.id || c.createdAt || raw);
+    let hash = 0;
+    for (let i = 0; i < seedStr.length; i++) hash = (hash * 31 + seedStr.charCodeAt(i)) >>> 0;
+    return { birdSrc: BIRD_FILES[hash % BIRD_FILES.length], text: raw };
+  }
+
+  function getCommentsForPlace(normName) {
+    return allComments.filter(c => String(c.placeName || '').replace(/\s+/g, '').toLowerCase() === normName);
+  }
+
+  const CATEGORIES = [
+    { id: "식사·카페", label: "식사·카페", color: "#F5C542", emoji: "💛" },
+    { id: "산책·휴식", label: "산책·휴식", color: "#4CAF6A", emoji: "💚" },
+    { id: "공부·작업", label: "공부·작업", color: "#4A90E2", emoji: "💙" },
+    { id: "운동·건강", label: "운동·건강", color: "#9B6BCE", emoji: "💜" },
+    { id: "숨은 아지트", label: "숨은 아지트", color: "#E68A3E", emoji: "🧡" }
+  ];
+  const LEGACY_CAT_MAP = {
+    "맛집·카페": "식사·카페",
+    "산책·자연": "산책·휴식",
+    "책·문화·몰입": "공부·작업",
+    "작업·독서·몰입": "공부·작업",
+    "취미·놀거리": "운동·건강",
+    "나만의 아지트": "숨은 아지트"
+  };
+  let selectedCat = CATEGORIES[0].id;
+
+  function getCatObj(id) {
+    return CATEGORIES.find(c => c.id === id) || CATEGORIES[4];
+  }
+
+  function eggSvg(color, size = 16) {
+    const h = Math.round(size * 1.22);
+    return `<svg width="${size}" height="${h}" viewBox="0 0 20 24" style="vertical-align:middle;"><path d="M10 1.5C5.5 1.5 2 9.5 2 15.2C2 19.8 5.5 22.5 10 22.5C14.5 22.5 18 19.8 18 15.2C18 9.5 14.5 1.5 10 1.5Z" fill="${color}" stroke="#4A3520" stroke-width="1.6"/><ellipse cx="7.3" cy="8.5" rx="1.6" ry="3" transform="rotate(-18 7.3 8.5)" fill="rgba(255,255,255,0.45)"/></svg>`;
+  }
+
+  const PIN_FILES = {
+    "식사·카페": "pins/nest_yellow.png?v=5",
+    "산책·휴식": "pins/nest_green.png?v=5",
+    "공부·작업": "pins/nest_blue.png?v=5",
+    "운동·건강": "pins/nest_purple.png?v=5",
+    "숨은 아지트": "pins/nest_orange.png?v=5"
+  };
+  function nestPinImg(catId, cnt) {
+    const src = PIN_FILES[catId] || "pins/nest_orange.png";
+    const badge = cnt > 1
+      ? `<span style="position:absolute;top:-4px;right:-4px;background:#D07D3E;color:#fff;font-size:10.5px;font-weight:700;border-radius:999px;padding:1px 6px;border:1.5px solid #fff;line-height:1.2;box-shadow:0 1px 3px rgba(0,0,0,0.25);">${cnt}</span>`
+      : '';
+    return `<div style="position:relative;width:36px;height:36px;filter:drop-shadow(0 2px 4px rgba(40,25,10,0.32));">
+      <img src="${src}" alt="" style="width:36px;height:36px;display:block;object-fit:contain;" />${badge}
+    </div>`;
+  }
+  function nestPinSvg(color, cnt) {
+    const badge = cnt > 1
+      ? `<span style="position:absolute;top:-5px;right:-6px;background:#D07D3E;color:#fff;font-size:10px;font-weight:700;border-radius:999px;padding:1px 5.5px;border:1.5px solid #fff;line-height:1.2;box-shadow:0 1px 3px rgba(0,0,0,0.22);">${cnt}</span>`
+      : '';
+    return `<div style="position:relative;width:40px;height:34px;filter:drop-shadow(0 2px 3px rgba(60,40,20,0.28));">
+      <svg width="40" height="34" viewBox="0 0 44 38">
+        <!-- 둥지 뒤쪽 림(테두리) -->
+        <ellipse cx="22" cy="19" rx="18" ry="10.5" fill="#8C5B32" stroke="#5A3618" stroke-width="1.3"/>
+        <!-- 둥지 속 어두운 오목한 안쪽 -->
+        <ellipse cx="22" cy="18.5" rx="13.5" ry="6.8" fill="#4B2D14"/>
+        <!-- 둥지 속에 폭 파묻힌 통통한 알 1개 -->
+        <ellipse cx="22" cy="16.5" rx="7.2" ry="8.4" fill="${color}" stroke="#4A3520" stroke-width="1.3"/>
+        <ellipse cx="19.5" cy="13.2" rx="1.7" ry="2.8" transform="rotate(-20 19.5 13.2)" fill="rgba(255,255,255,0.52)"/>
+        <!-- 둥지 앞쪽 두툼한 쿠션 몸체 (알의 아래쪽을 덮어 폭 들어가 보이게) -->
+        <path d="M3.5 18.5 C3.5 28.5, 11.5 34.5, 22 34.5 C32.5 34.5, 40.5 28.5, 40.5 18.5 C36.5 23.5, 30 25.5, 22 25.5 C14 25.5, 7.5 23.5, 3.5 18.5 Z" fill="#A97445" stroke="#5A3618" stroke-width="1.3" stroke-linejoin="round"/>
+        <!-- 폭신하고 부드러운 잔가지 결 -->
+        <path d="M6.5 22.5 Q16 28 28 26.5" stroke="#7A4C25" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+        <path d="M37.5 22 Q27 28.5 14 27.5" stroke="#C59261" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+        <path d="M9 27.5 Q22 33 35.5 27.5" stroke="#683F1D" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+        <path d="M13 31 Q22 34.5 31 31" stroke="#C59261" stroke-width="1.2" stroke-linecap="round" fill="none"/>
+      </svg>${badge}
+    </div>`;
+  }
+
+  function encodeReason(catId, rawReason) {
+    return `[${catId}] ${rawReason}`;
+  }
+
+  // 둥지 행(객체)도, 예전 방식의 문자열도 모두 받는다.
+  //  - 시트에 category 열이 분리된 행: category 값을 우선 사용하고 reason은 순수 본문
+  //  - 예전 행: reason 안의 [분류] 태그를 떼고 구분류는 LEGACY_CAT_MAP으로 변환
+  function decodeReason(raw) {
+    const isRow = raw && typeof raw === 'object';
+    const catField = isRow ? String(raw.category || '').trim() : '';
+    const s = String(isRow ? (raw.reason || '') : (raw || ''));
+
+    if (catField) {
+      const mappedField = LEGACY_CAT_MAP[catField] || catField;
+      if (CATEGORIES.some(c => c.id === mappedField)) {
+        return { catId: mappedField, text: s };
+      }
+    }
+
+    const m = s.match(/^\[([^\]]+)\]\s*([\s\S]*)$/);
+    if (m) {
+      const mapped = LEGACY_CAT_MAP[m[1]] || m[1];
+      if (CATEGORIES.some(c => c.id === mapped)) {
+        return { catId: mapped, text: m[2] };
+      }
+    }
+    return { catId: "숨은 아지트", text: s };
+  }
+
+  // 네이버 지도 바로가기 주소: 권역 앞 2단어(시/도 + 시군구) + 장소명으로 검색
+  function naverMapUrl(area, placeName) {
+    const name = String(placeName || '').trim();
+    const rawArea = String(area || '').trim();
+    // 쉼표로 뒤섞여 들어온 동네 표기는 행정구역으로 쓸 수 없어 장소명만 검색
+    const words = rawArea.replace(/,/g, ' ').split(/\s+/).filter(Boolean);
+    const region = rawArea.indexOf(',') === -1 ? words.slice(0, 2).join(' ') : '';
+    const q = (region ? `${region} ${name}` : name).trim();
+    if (!q) return '';
+    return `https://map.naver.com/p/search/${encodeURIComponent(q)}`;
+  }
+
+  function renderCatButtons() {
+    document.getElementById('catGrid').innerHTML = CATEGORIES.map(c => `
+      <button type="button" class="cat-btn ${selectedCat === c.id ? 'active' : ''}" onclick="selectCat('${c.id}')">
+        <span class="egg-dot" style="background:${c.color};"></span>${c.label}
+      </button>
+    `).join('');
+    const catOpts = [{ id: "전체", label: "전체 분류", color: null }, ...CATEGORIES];
+    document.getElementById('legendBar').innerHTML = catOpts.map(c => `
+      <button type="button" class="legend-item ${publicCatFilter === c.id ? 'active' : ''}" onclick="setPublicCatFilter('${c.id}')">
+        ${c.color ? eggSvg(c.color, 13) : '🥚'} ${c.label}
+      </button>
+    `).join('');
+  }
+
+  function setPublicCatFilter(catId) {
+    publicCatFilter = catId;
+    renderCatButtons();
+    renderPublic();
+  }
+  function selectCat(id) {
+    selectedCat = id;
+    renderCatButtons();
+    updatePreview();
+  }
+
+  let publicFilter = "전체";
+  let publicCatFilter = "전체";
+
+  // --- Maps (Kakao Maps) ---
+  // 두 지도 모두 카카오맵 SDK로 그린다: 장소 선택 지도(map) + 전국 둥지 지도(viewMap).
+  // SDK(autoload=false)가 준비되면 스크립트 끝에서 initMaps()를 호출한다.
+  const MAP_CENTER = { lat: 37.272, lng: 127.435, level: 6 };   // 기본: 이천시
+  const VIEW_CENTER = { lat: 36.35, lng: 127.85, level: 12 };    // 기본: 전국
+  const REGION_LEVELS = {
+    "이천시": 6, "서울": 6, "인천": 7, "경기": 8,
+    "강원": 9, "충청": 9, "전라": 9, "경상": 8, "제주": 9
+  };
+
+  let map = null;          // 장소 선택 지도
+  let marker = null;       // 선택한 위치 핀
+  let viewMap = null;      // 전국 둥지 지도
+  let viewOverlays = [];   // 전국 지도에 올린 둥지 핀들
+  let kakaoReady = false;
+  let kakaoPlaces = null;
+  let kakaoGeocoder = null;
+  const kakaoQueue = [];
+
+  // 지도가 준비되기 전에 부른 작업은 준비된 뒤에 실행한다.
+  function whenKakaoReady(cb) {
+    if (kakaoReady) { try { cb(); } catch (_) {} return; }
+    kakaoQueue.push(cb);
+  }
+
+  function initMaps() {
+    const mapEl = document.getElementById('map');
+    const viewEl = document.getElementById('viewMap');
+    if (mapEl && !map) {
+      map = new kakao.maps.Map(mapEl, {
+        center: new kakao.maps.LatLng(MAP_CENTER.lat, MAP_CENTER.lng),
+        level: MAP_CENTER.level
+      });
+      map.addControl(new kakao.maps.ZoomControl(), kakao.maps.ControlPosition.RIGHT);
+      kakao.maps.event.addListener(map, 'click', (e) => {
+        handlePickedPoint(e.latLng.getLat(), e.latLng.getLng());
+      });
+    }
+    if (viewEl && !viewMap) {
+      viewMap = new kakao.maps.Map(viewEl, {
+        center: new kakao.maps.LatLng(VIEW_CENTER.lat, VIEW_CENTER.lng),
+        level: VIEW_CENTER.level
+      });
+      viewMap.addControl(new kakao.maps.ZoomControl(), kakao.maps.ControlPosition.RIGHT);
+    }
+    renderPublic();
+  }
+
+  function switchTab(name, btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-' + name).classList.add('active');
+    if (name === 'write') {
+      setTimeout(() => { if (map) map.relayout(); }, 100);
+    }
+    if (name === 'map') {
+      // 숨겨진 동안 크기가 0이었던 지도는 relayout 해야 타일이 깨지지 않는다.
+      setTimeout(() => {
+        if (viewMap) viewMap.relayout();
+        renderPublic();
+      }, 100);
+    }
+  }
+
+  // --- Local fallback storage ---
+  function getLocalNests() {
+    try {
+      const raw = localStorage.getItem('staywell_nests_v1');
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    const seed = [
+      { id: "seed1", region: "이천시", area: "이천시 관고동", placeName: "설봉공원 산책길", reason: "밤에 호수 따라 걷기 좋고 조용해서 머리 식히기 최고예요.", nick: "이천둥지", lat: 37.2775, lng: 127.4285, createdAt: "2026-11-23" },
+      { id: "seed2", region: "서울", area: "서울 마포구 연남동", placeName: "경의선 숲길", reason: "퇴근 후 산책하기 딱 좋고 주변에 혼자 가기 편한 카페가 많아요.", nick: "연남철새", lat: 37.5612, lng: 126.9248, createdAt: "2026-11-23" }
+    ];
+    localStorage.setItem('staywell_nests_v1', JSON.stringify(seed));
+    return seed;
+  }
+  function saveLocalNests(arr) {
+    localStorage.setItem('staywell_nests_v1', JSON.stringify(arr));
+  }
+
+  async function loadNests() {
+    let rawItems = [];
+    if (API_URL) {
+      try {
+        const res = await fetch(API_URL + "?action=list");
+        const data = await res.json();
+        rawItems = Array.isArray(data.items) ? data.items : [];
+        // 서버가 likes 열을 아는지 (새 앱스 스크립트는 likesEnabled 를 같이 보낸다)
+        likesReady = !!data.likesEnabled || rawItems.some(x => Object.prototype.hasOwnProperty.call(x, 'likes'));
+      } catch (e) {
+        rawItems = getLocalNests();
+        likesReady = false;
+      }
+    } else {
+      rawItems = getLocalNests();
+    }
+    allComments = rawItems.filter(x => x.region === '__COMMENT__');
+    allNests = rawItems.filter(x => x.region !== '__COMMENT__');
+    renderPublic();
+    if (placeModalKey) paintLikeUI(placeModalKey);
+    if (activeCommentPlaceKey && document.getElementById('commentModal').classList.contains('show')) {
+      renderCommentModalList();
+    }
+  }
+
+  function renderChips(containerId, current, onPick) {
+    const el = document.getElementById(containerId);
+    el.innerHTML = REGIONS.map(r => {
+      const cnt = r === "전체" ? allNests.length : allNests.filter(x => x.region === r).length;
+      return `<button class="chip ${current === r ? 'active' : ''}" onclick="${onPick}('${r}')">${r} (${cnt})</button>`;
+    }).join('');
+  }
+
+  function setPublicFilter(r) {
+    publicFilter = r;
+    const c = REGION_CENTERS[r];
+    if (c && viewMap) {
+      viewMap.setCenter(new kakao.maps.LatLng(c[0], c[1]));
+      viewMap.setLevel(REGION_LEVELS[r] || VIEW_CENTER.level);
+    }
+    renderPublic();
+  }
+  function groupByPlace(items) {
+    const groups = [];
+    items.forEach(it => {
+      const normName = String(it.placeName || '').replace(/\s+/g, '').toLowerCase();
+      const lat = parseFloat(it.lat);
+      const lng = parseFloat(it.lng);
+      let found = groups.find(g => {
+        if (g.normName && normName && g.normName === normName) return true;
+        if (!isNaN(lat) && !isNaN(lng) && !isNaN(g.lat) && !isNaN(g.lng)) {
+          const dist = Math.hypot(lat - g.lat, lng - g.lng);
+          return dist < 0.0007 && normName === g.normName;
+        }
+        return false;
+      });
+      if (found) {
+        found.entries.push(it);
+        if (!found.placeUrl && (it.placeUrl || it.kakaoUrl)) found.placeUrl = it.placeUrl || it.kakaoUrl;
+      } else {
+        groups.push({
+          normName,
+          region: it.region,
+          area: it.area,
+          placeName: it.placeName,
+          lat,
+          lng,
+          placeUrl: it.placeUrl || it.kakaoUrl || '',
+          entries: [it]
+        });
+      }
+    });
+    return groups;
+  }
+
+  function renderPublic() {
+    renderChips('publicChips', publicFilter, 'setPublicFilter');
+    let filtered = publicFilter === "전체" ? allNests : allNests.filter(x => x.region === publicFilter);
+    if (publicCatFilter !== "전체") {
+      filtered = filtered.filter(x => decodeReason(x).catId === publicCatFilter);
+    }
+    const kw = (document.getElementById('publicSearch')?.value || '').trim().replace(/\s+/g, '').toLowerCase();
+    if (kw) {
+      filtered = filtered.filter(x => {
+        const dec = decodeReason(x);
+        const hay = [x.placeName, x.area, x.region, dec.text, x.nick].join(' ').replace(/\s+/g, '').toLowerCase();
+        return hay.includes(kw);
+      });
+    }
+    document.getElementById('publicCount').textContent = filtered.length;
+
+    const groups = groupByPlace(filtered);
+    clearViewOverlays();
+    window._placeMap = {};
+
+    groups.forEach(g => {
+      const photos = placePhotos(g);
+      const coverPhoto = photos[0] || '';
+      window._placeMap[g.normName] = {
+        normName: g.normName,
+        placeName: g.placeName,
+        region: g.region,
+        area: g.area,
+        lat: g.lat,
+        lng: g.lng,
+        placeUrl: g.placeUrl || '',
+        entries: g.entries,
+        photos: photos
+      };
+      const cnt = g.entries.length;
+      const cmts = getCommentsForPlace(g.normName);
+      const cmtLabel = `💬 철새 한마디 (${cmts.length})`;
+      const kUrl = naverMapUrl(g.area, g.placeName);
+      const latestDec = decodeReason(g.entries[g.entries.length - 1]);
+
+      // kakao 둥지 핀(HTML 오버레이) — 누르면 상세 모달
+      if (!isNaN(g.lat) && !isNaN(g.lng) && viewMap) {
+        addNestOverlay(g, latestDec.catId, cnt);
+      }
+    });
+
+    fitViewToNests(groups);
+
+    const listEl = document.getElementById('publicList');
+    if (!groups.length) {
+      listEl.innerHTML = '<div class="empty-box">아직 이 권역에 등록된 둥지가 없어요. 첫 번째 둥지지기가 되어보세요!</div>';
+      return;
+    }
+    listEl.innerHTML = groups.slice().reverse().map(g => {
+      const cnt = g.entries.length;
+      const cmts = getCommentsForPlace(g.normName);
+      const cmtLabel = `💬 철새 한마디 (${cmts.length})`;
+      const kUrl = naverMapUrl(g.area, g.placeName);
+      const coverPhoto = placePhotos(g)[0] || '';
+      const likeNum = placeLikeCount(g.normName);
+      const likeOn = isLiked(g.normName);
+      const stack = g.entries.slice().reverse().map(e => {
+        const dec = decodeReason(e);
+        const catObj = getCatObj(dec.catId);
+        return `
+          <div class="reason-bubble" style="border-left-color:${catObj.color};">
+            <div style="font-size:11.5px;font-weight:700;margin-bottom:2px;">${eggSvg(catObj.color, 12)} ${escapeHtml(catObj.label)}</div>
+            ${escapeHtml(dec.text)}
+            <small>by. ${escapeHtml(e.nick || '익명의 둥지지기')}</small>
+          </div>
+        `;
+      }).join('');
+      return `
+        <div class="nest-item" data-key="${escapeHtml(g.normName)}" onclick="openPlaceModal(this.getAttribute('data-key'))" style="cursor:pointer;display:block;">
+          <div class="nest-head">
+            <span class="nest-item-tag">${escapeHtml(g.region)} · ${escapeHtml(g.area)}</span>
+            <button type="button" class="like-mini like-head ${likeOn ? 'liked' : ''}" data-key="${escapeHtml(g.normName)}" onclick="event.stopPropagation(); togglePlaceLike(this.getAttribute('data-key'))" aria-label="이 둥지에 철새 스티커 붙이기">${birdStickerImg(g.normName)}<span class="like-mini-n">${likeNum}</span></button>
+          </div>
+          <h4><img src="${PIN_FILES[decodeReason(g.entries[g.entries.length-1]).catId] || 'pins/nest_orange.png'}" style="width:22px;height:22px;vertical-align:middle;margin-right:4px;" />${escapeHtml(g.placeName)}${cnt > 1 ? `<span class="count-badge">${cnt}개의 둥지</span>` : ''}${coverPhoto ? '<span class="nest-photo-dot" title="장소 사진 있음">📷</span>' : ''}</h4>
+          <div class="reason-stack">${stack}</div>
+          <div class="nest-actions">
+            <button type="button" class="btn-comment" data-key="${escapeHtml(g.normName)}" onclick="event.stopPropagation(); openCommentModal(this.getAttribute('data-key'))">${cmtLabel}</button>
+            ${kUrl ? `<a class="btn-comment btn-kakao" href="${escapeHtml(kUrl)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();">📍 지도로 보기</a>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // --- 전국 둥지 지도: 카카오맵 오버레이 ---
+  function clearViewOverlays() {
+    viewOverlays.forEach(o => { try { o.setMap(null); } catch (_) {} });
+    viewOverlays = [];
+  }
+
+  function addNestOverlay(g, catId, cnt) {
+    // content 는 반드시 HTML 문자열로 넘긴다.
+    // Element 를 넘기면 카카오맵이 줌/이동 때 오버레이 DOM 을 다시 그리면서 핀이 사라진다.
+    const key = escapeHtml(g.normName);
+    const overlay = new kakao.maps.CustomOverlay({
+      position: new kakao.maps.LatLng(parseFloat(g.lat), parseFloat(g.lng)),
+      content: `<div class="nest-pin" data-key="${key}" title="${escapeHtml(g.placeName)}"`
+        + ` onclick="event.stopPropagation(); openPlaceModal(this.getAttribute('data-key'));">`
+        + nestPinImg(catId, cnt) + `</div>`,
+      xAnchor: 0.5,
+      yAnchor: 1,
+      zIndex: 3 + Math.min(cnt, 20),
+      clickable: true
+    });
+    overlay.setMap(viewMap);
+    viewOverlays.push(overlay);
+  }
+
+  // 보이는 둥지들이 한 화면에 들어오도록 맞춤 줌
+  function fitViewToNests(groups) {
+    if (!viewMap) return;
+    const pts = (groups || [])
+      .filter(g => !isNaN(parseFloat(g.lat)) && !isNaN(parseFloat(g.lng)))
+      .map(g => new kakao.maps.LatLng(parseFloat(g.lat), parseFloat(g.lng)));
+    if (!pts.length) return;
+    if (pts.length === 1) {
+      viewMap.setCenter(pts[0]);
+      viewMap.setLevel(6);
+      return;
+    }
+    const bounds = new kakao.maps.LatLngBounds();
+    pts.forEach(p => bounds.extend(p));
+    viewMap.setBounds(bounds, 60, 60, 60, 60);
+  }
+
+  function focusPin(lat, lng) {
+    const la = parseFloat(lat);
+    const ln = parseFloat(lng);
+    if (isNaN(la) || isNaN(ln)) return;
+    const mapPanel = document.getElementById('panel-map');
+    if (mapPanel && !mapPanel.classList.contains('active')) {
+      switchTab('map', document.querySelectorAll('.tab-btn')[1]);
+    }
+    whenKakaoReady(() => {
+      setTimeout(() => {
+        if (!viewMap) return;
+        viewMap.relayout();
+        viewMap.setCenter(new kakao.maps.LatLng(la, ln));
+        viewMap.setLevel(5);
+        document.getElementById('viewMap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 160);
+    });
+  }
+
+  // 사진 주소는 data:image(압축본) 또는 http(s) 주소만 허용
+  function safeImageUrl(u) {
+    const s = String(u == null ? '' : u).trim();
+    if (!s) return '';
+    if (/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(s)) return s;
+    if (/^https?:\/\/[^\s"'<>]+$/i.test(s)) return s;
+    return '';
+  }
+
+  // 한 장소에 모인 둥지들의 사진(최신 먼저), 로컬에서 방금 올린 사진도 포함
+  function placePhotos(g) {
+    return (g.entries || []).slice().reverse()
+      .map(e => safeImageUrl(e.imageUrl) || safeImageUrl(e.imageData))
+      .filter(Boolean);
+  }
+
+  /* ── 철새 스티커 좋아요(공감) ─────────────────────────────────
+   * · 한 장소에 모인 둥지들의 likes 를 더해 '철새 스티커 수'로 보여준다.
+   * · 누르면 화면 숫자가 바로 바뀌고, 기기별로 붙였는지(localStorage)를 기억한다.
+   * · 서버(구글 시트) 반영은 앱스 스크립트가 likes 열을 아는 경우에만 한다.
+   *   (예전 코드로 배포된 상태에서 보내면 빈 행이 생기므로 보내지 않는다)
+   */
+  const LIKE_LS_KEY = 'staywell_bird_likes_v1';
+  let likesReady = false;          // 서버가 likes 열을 아는지 (list 응답으로 확인)
+  const likePending = {};          // key -> 서버 응답 전까지 보여줄 숫자
+
+  function likeStore() {
+    try { return JSON.parse(localStorage.getItem(LIKE_LS_KEY) || '{}') || {}; } catch (_) { return {}; }
+  }
+  function isLiked(key) { return !!likeStore()[key]; }
+  function setLiked(key, on) {
+    const s = likeStore();
+    if (on) s[key] = 1; else delete s[key];
+    try { localStorage.setItem(LIKE_LS_KEY, JSON.stringify(s)); } catch (_) {}
+  }
+  function serverLikeCount(key) {
+    const info = window._placeMap[key] || {};
+    return (info.entries || []).reduce((n, e) => n + (parseInt(e && e.likes, 10) || 0), 0);
+  }
+  // 화면에 보여줄 스티커 수
+  // 서버가 아직 좋아요를 모르는 상태(likesReady=false)에서는 이 기기에서 붙인 1장을 더해,
+  // 새로고침해도 '붙였는데 0개'로 보이는 어긋남이 없게 한다.
+  function placeLikeCount(key) {
+    if (typeof likePending[key] === 'number') return likePending[key];
+    return serverLikeCount(key) + (!likesReady && isLiked(key) ? 1 : 0);
+  }
+
+  function paintLikeUI(key, pop) {
+    if (!key) return;
+    const liked = isLiked(key);
+    const n = placeLikeCount(key);
+
+    // 카드·팝업이 같은 철새를 보도록 그림부터 맞춘다
+    syncStickerSrc(key);
+
+    // 장소 목록 카드의 작은 스티커 버튼
+    document.querySelectorAll('.like-mini').forEach(btn => {
+      if (btn.getAttribute('data-key') !== key) return;
+      btn.classList.toggle('liked', liked);
+      const num = btn.querySelector('.like-mini-n');
+      if (num) num.textContent = n;
+      if (pop) {
+        btn.classList.remove('pop');
+        void btn.offsetWidth;
+        btn.classList.add('pop');
+        setTimeout(() => btn.classList.remove('pop'), 560);
+      }
+    });
+
+    // 장소 상세 팝업
+    if (placeModalKey !== key) return;
+    const btn = document.getElementById('pmLikeBtn');
+    if (!btn) return;
+    btn.classList.toggle('liked', liked);
+    document.getElementById('pmLikeCount').innerHTML = n > 0
+      ? `철새 스티커 <b>${n}</b>개`
+      : '아직 붙은 스티커가 없어요';
+    document.getElementById('pmLikeHint').textContent = liked
+      ? '스티커를 붙였어요 · 다시 누르면 떼어져요'
+      : '마음에 들면 스티커를 붙여주세요';
+    if (pop) {
+      btn.classList.remove('pop');
+      void btn.offsetWidth;
+      btn.classList.add('pop');
+      setTimeout(() => btn.classList.remove('pop'), 600);
+    }
+  }
+
+  async function togglePlaceLike(key) {
+    if (!key) return;
+    const info = window._placeMap[key];
+    if (!info) return;
+    const entries = info.entries || [];
+    const target = entries[entries.length - 1];   // 가장 최근 둥지 행에 스티커를 붙인다
+
+    const before = placeLikeCount(key);        // 누르기 전에 보이던 수 (기기 보정 포함)
+    const nowLiked = !isLiked(key);
+    setLiked(key, nowLiked);
+    if (nowLiked) pickStickerOnAttach(key);    // 붙일 때 철새 한 마리를 새로 뽑는다
+    likePending[key] = Math.max(0, before + (nowLiked ? 1 : -1));
+    paintLikeUI(key, true);
+
+    if (!API_URL || !likesReady || !target || !target.id) return;
+    try {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'like', id: target.id, delta: nowLiked ? 1 : -1 })
+      });
+      const j = await res.json();
+      if (j && j.ok && typeof j.likes === 'number') {
+        target.likes = j.likes;          // 서버 기준 최신 값으로 교체
+        delete likePending[key];
+        paintLikeUI(key);
+      }
+    } catch (_) {
+      // 서버에 못 닿아도 화면은 그대로 둔다 (이 기기에서만 붙은 상태로 남는다)
+    }
+  }
+
+  // --- 장소 팝업 요달 (사진을 크게 보는 자리) ---
+  let placeModalKey = null;
+  let placePhotoIdx = 0;
+
+  function openPlaceModal(key) {
+    const info = key ? window._placeMap[key] : null;
+    if (!info) return;
+    placeModalKey = key;
+    placePhotoIdx = 0;
+    document.getElementById('pmSub').textContent = [info.region, info.area].filter(Boolean).join(' · ');
+    document.getElementById('pmTitle').textContent = info.placeName || key;
+
+    // 철새 스티커 자리: 그림을 한 번 그리고, 숫자·붙은 상태를 칠한다
+    document.getElementById('pmLikeSticker').innerHTML = birdStickerMarkup(key);
+    paintLikeUI(key);
+
+    const photos = (info.photos || []).filter(Boolean);
+    const box = document.getElementById('pmPhotoBox');
+    if (photos.length) {
+      box.style.display = 'block';
+      renderPlacePhoto();
+    } else {
+      box.style.display = 'none';
+      document.getElementById('pmPhoto').removeAttribute('src');
+    }
+
+    document.getElementById('pmReasons').innerHTML = (info.entries || []).slice().reverse().map(e => {
+      const dec = decodeReason(e);
+      const catObj = getCatObj(dec.catId);
+      return `
+        <div class="reason-bubble" style="border-left-color:${catObj.color};">
+          <div style="font-size:11.5px;font-weight:700;margin-bottom:2px;">${eggSvg(catObj.color, 12)} ${escapeHtml(catObj.label)}</div>
+          ${escapeHtml(dec.text)}
+          <small>by. ${escapeHtml(e.nick || '익명의 둥지지기')}</small>
+        </div>
+      `;
+    }).join('');
+
+    document.getElementById('pmCommentBtn').textContent = `💬 철새 한마디 (${getCommentsForPlace(key).length})`;
+    const kUrl = naverMapUrl(info.area, info.placeName);
+    const kLink = document.getElementById('pmNaverBtn');
+    if (kUrl) {
+      kLink.href = kUrl;
+      kLink.style.display = 'inline-flex';
+    } else {
+      kLink.removeAttribute('href');
+      kLink.style.display = 'none';
+    }
+
+    document.getElementById('placeModal').classList.add('show');
+  }
+
+  function renderPlacePhoto() {
+    const info = window._placeMap[placeModalKey] || {};
+    const photos = info.photos || [];
+    if (!photos.length) return;
+    if (placePhotoIdx >= photos.length) placePhotoIdx = 0;
+    if (placePhotoIdx < 0) placePhotoIdx = photos.length - 1;
+    document.getElementById('pmPhoto').src = photos[placePhotoIdx];
+    const nav = document.getElementById('pmPhotoNav');
+    if (photos.length > 1) {
+      nav.style.display = 'flex';
+      document.getElementById('pmPhotoCount').textContent = `${placePhotoIdx + 1} / ${photos.length}`;
+      document.getElementById('pmPrevBtn').disabled = placePhotoIdx === 0;
+      document.getElementById('pmNextBtn').disabled = placePhotoIdx === photos.length - 1;
+    } else {
+      nav.style.display = 'none';
+    }
+  }
+
+  function movePlacePhoto(delta) {
+    placePhotoIdx += delta;
+    renderPlacePhoto();
+  }
+
+  function closePlaceModal() {
+    document.getElementById('placeModal').classList.remove('show');
+    placeModalKey = null;
+  }
+
+  function focusFromModal() {
+    const info = window._placeMap[placeModalKey] || {};
+    const lat = info.lat;
+    const lng = info.lng;
+    closePlaceModal();
+    focusPin(lat, lng);
+  }
+
+  function openPlaceComments() {
+    const key = placeModalKey;
+    closePlaceModal();
+    if (key) openCommentModal(key);
+  }
+
+  function openLightbox() {
+    const src = document.getElementById('pmPhoto').getAttribute('src');
+    if (!src) return;
+    document.getElementById('lightboxImg').src = src;
+    document.getElementById('photoLightbox').classList.add('show');
+  }
+
+  function closeLightbox() {
+    document.getElementById('photoLightbox').classList.remove('show');
+    document.getElementById('lightboxImg').removeAttribute('src');
+  }
+
+  // --- Write / Search ---
+  function setPin(lat, lng, labelText, zoomIn) {
+    if (!map) return;
+    const pos = new kakao.maps.LatLng(lat, lng);
+    if (marker) marker.setMap(null);
+    marker = new kakao.maps.Marker({ map: map, position: pos });
+    map.setCenter(pos);
+    if (zoomIn) map.setLevel(5);
+    const info = document.getElementById('pickedInfo');
+    if (!info) return;
+    info.style.display = 'block';
+    info.textContent = `📍 선택된 위치: ${labelText || `${lat.toFixed(5)}, ${lng.toFixed(5)}`}`;
+  }
+
+  function guessRegion(addr) {
+    if (!addr) return null;
+    if (addr.includes('이천')) return '이천시';
+    if (addr.includes('서울')) return '서울';
+    if (addr.includes('인천')) return '인천';
+    if (addr.includes('경기')) return '경기';
+    if (addr.includes('강원')) return '강원';
+    if (addr.includes('충청') || addr.includes('충북') || addr.includes('충남') || addr.includes('대전') || addr.includes('세종')) return '충청';
+    if (addr.includes('전라') || addr.includes('전북') || addr.includes('전남') || addr.includes('광주')) return '전라';
+    if (addr.includes('경상') || addr.includes('경북') || addr.includes('경남') || addr.includes('부산') || addr.includes('대구') || addr.includes('울산')) return '경상';
+    if (addr.includes('제주')) return '제주';
+    return null;
+  }
+
+  function shortAreaFromAddr(addr) {
+    if (!addr) return '';
+    const parts = addr.trim().split(/\s+/);
+    return parts.slice(0, 3).join(' ');
+  }
+
+  // 지도 클릭 → 핀 이동 + 역지오코딩(카카오 → 실패하면 OSM 대체)
+  function handlePickedPoint(lat, lng) {
+    setPin(lat, lng);
+    if (kakaoReady && kakaoGeocoder) {
+      kakaoGeocoder.coord2Address(lng, lat, (result, status) => {
+        if (status === kakao.maps.services.Status.OK && result[0]) {
+          const addr = (result[0].road_address && result[0].road_address.address_name) ||
+                       (result[0].address && result[0].address.address_name) || '';
+          const r = guessRegion(addr);
+          if (r) document.getElementById('region').value = r;
+          const shortArea = shortAreaFromAddr(addr);
+          if (shortArea) document.getElementById('area').value = shortArea;
+          setPin(lat, lng, addr || shortArea);
+          updatePreview();
+          return;
+        }
+        fallbackReverseGeocode(lat, lng);
+      });
+    } else {
+      fallbackReverseGeocode(lat, lng);
+    }
+  }
+
+  async function fallbackReverseGeocode(lat, lng) {
+    try {
+      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=ko`);
+      const data = await res.json();
+      const disp = data.display_name || '';
+      const r = guessRegion(disp);
+      if (r) document.getElementById('region').value = r;
+      const addrObj = data.address || {};
+      const shortArea = [addrObj.city || addrObj.county || addrObj.province, addrObj.borough || addrObj.suburb || addrObj.town || addrObj.village].filter(Boolean).join(' ');
+      if (shortArea) document.getElementById('area').value = shortArea;
+      setPin(lat, lng, shortArea || disp);
+      updatePreview();
+    } catch (_) {}
+  }
+
+  async function searchPlace() {
+    const q = document.getElementById('q').value.trim();
+    if (!q) return;
+    const box = document.getElementById('searchResults');
+    box.style.display = 'block';
+    box.innerHTML = '<div class="sr-item">검색 중...</div>';
+
+    if (kakaoReady && kakaoPlaces) {
+      const opts = { size: 10 };
+      if (map) { opts.location = map.getCenter(); opts.radius = 20000; }
+      kakaoPlaces.keywordSearch(q, (data, status) => {
+        if (status === kakao.maps.services.Status.ZERO_RESULT) {
+          kakaoPlaces.keywordSearch(q, (gData, gStatus) => handleKakaoResult(gData, gStatus, q, box));
+          return;
+        }
+        handleKakaoResult(data, status, q, box);
+      }, opts);
+      return;
+    }
+    fallbackNominatimSearch(q, box);
+  }
+
+  function handleKakaoResult(data, status, q, box) {
+    if (status === kakao.maps.services.Status.OK && data.length) {
+      box.innerHTML = data.slice(0, 10).map(it => {
+        const addr = it.road_address_name || it.address_name || '';
+        const cat = it.category_group_name ? ` · ${it.category_group_name}` : '';
+        return `
+          <div class="sr-item" onclick='pickResult(${it.y}, ${it.x}, ${JSON.stringify(it.place_name)}, ${JSON.stringify(addr)}, ${JSON.stringify(it.category_group_name || "")}, ${JSON.stringify(it.place_url || "")})'>
+            <strong>${escapeHtml(it.place_name)}</strong><span class="sr-sub">${escapeHtml(cat)}</span>
+            <div class="sr-sub">${escapeHtml(addr)}</div>
+          </div>
+        `;
+      }).join('');
+    } else if (status === kakao.maps.services.Status.ZERO_RESULT) {
+      box.innerHTML = '<div class="sr-item">검색 결과가 없어요. 지도를 직접 눌러 찍어주세요!</div>';
+    } else {
+      fallbackNominatimSearch(q, box);
+    }
+  }
+
+  async function fallbackNominatimSearch(q, box) {
+    try {
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(q)}&countrycodes=kr&limit=5&accept-language=ko`);
+      const list = await res.json();
+      if (!list.length) {
+        box.innerHTML = '<div class="sr-item">검색 결과가 없어요. 지도를 직접 눌러 찍어주세요!</div>';
+        return;
+      }
+      box.innerHTML = list.map(it => `
+        <div class="sr-item" onclick='pickResult(${it.lat}, ${it.lon}, ${JSON.stringify(it.name || q)}, ${JSON.stringify(it.display_name)})'>
+          <strong>${escapeHtml(it.name || q)}</strong>
+          <div class="sr-sub">${escapeHtml(it.display_name)}</div>
+        </div>
+      `).join('');
+    } catch (e) {
+      box.innerHTML = '<div class="sr-item">검색 연결에 실패했어요. 지도를 직접 탭해 주세요.</div>';
+    }
+  }
+
+  function autoCatFromKakao(catName) {
+    if (!catName) return;
+    if (catName.includes('음식') || catName.includes('카페')) selectCat('식사·카페');
+    else if (catName.includes('관광') || catName.includes('공원')) selectCat('산책·휴식');
+    else if (catName.includes('문화') || catName.includes('학교') || catName.includes('도서')) selectCat('공부·작업');
+    else if (catName.includes('병원') || catName.includes('약국') || catName.includes('체육') || catName.includes('스포츠')) selectCat('운동·건강');
+  }
+  let pickedPlaceUrl = '';
+  function pickResult(lat, lon, name, fullAddr, catName, placeUrl) {
+    if (catName) autoCatFromKakao(catName);
+    pickedPlaceUrl = placeUrl || '';
+    document.getElementById('searchResults').style.display = 'none';
+    setPin(parseFloat(lat), parseFloat(lon), `${name} (${fullAddr})`, true);
+    const r = guessRegion(fullAddr);
+    if (r) document.getElementById('region').value = r;
+    document.getElementById('placeName').value = name;
+    document.getElementById('area').value = shortAreaFromAddr(fullAddr) || fullAddr.split(',').slice(0, 3).join(' ').trim();
+    updatePreview();
+  }
+
+  document.getElementById('q').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') searchPlace();
+  });
+
+  // 권역 드롭다운을 바꾸면 장소 선택 지도를 그 권역 중심으로 옮긴다
+  const regionSelect = document.getElementById('region');
+  if (regionSelect) {
+    regionSelect.addEventListener('change', (e) => {
+      const r = e.target.value;
+      const c = REGION_CENTERS[r];
+      if (!c || !map) return;
+      map.setCenter(new kakao.maps.LatLng(c[0], c[1]));
+      map.setLevel(REGION_LEVELS[r] || MAP_CENTER.level);
+    });
+  }
+
+  function updatePreview() {
+    document.getElementById('pvEgg').innerHTML = eggSvg(getCatObj(selectedCat).color, 20);
+    const p = document.getElementById('placeName').value.trim();
+    const r = document.getElementById('reason').value.trim();
+    const n = document.getElementById('nick').value.trim();
+
+    const pvPlace = document.getElementById('pvPlace');
+    pvPlace.textContent = p || '장소를 입력해 주세요';
+    pvPlace.style.whiteSpace = 'nowrap';
+    pvPlace.style.lineHeight = '1.25';
+    let pSize = 12.5;
+    pvPlace.style.fontSize = pSize + 'px';
+    while (pvPlace.scrollWidth > pvPlace.clientWidth && pSize > 8.5) {
+      pSize -= 0.5;
+      pvPlace.style.fontSize = pSize + 'px';
+    }
+    if (pvPlace.scrollWidth > pvPlace.clientWidth) {
+      pvPlace.style.whiteSpace = 'normal';
+      pvPlace.style.fontSize = '8.5px';
+      pvPlace.style.lineHeight = '1.15';
+    }
+
+    const l1 = document.getElementById('pvReason1');
+    const l2 = document.getElementById('pvReason2');
+    const l3 = document.getElementById('pvReason3');
+    const rawReason = (r || '추천 이유가 여기에 표시됩니다').replace(/\r?\n/g, ' ');
+
+    function splitFitLine(el, text, fontSize) {
+      el.style.fontSize = fontSize + 'px';
+      el.textContent = text;
+      if (el.scrollWidth <= el.clientWidth) return [text, ''];
+      let lo = 1, hi = text.length, fit = 1;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        el.textContent = text.slice(0, mid);
+        if (el.scrollWidth <= el.clientWidth) {
+          fit = mid;
+          lo = mid + 1;
+        } else {
+          hi = mid - 1;
+        }
+      }
+      // 단어 중간보다 공백 위치가 근처에 있으면 거기서 끊기
+      let cut = fit;
+      const spaceIdx = text.lastIndexOf(' ', fit);
+      if (spaceIdx > Math.floor(fit * 0.55)) cut = spaceIdx;
+      el.textContent = text.slice(0, cut).trimEnd();
+      return [el.textContent, text.slice(cut).trimStart()];
+    }
+
+    // 1~2줄 안에 들어가면 점선 1·2 위에만 깔끔히 맞춤 (11.5px -> 9.5px)
+    let placed = false;
+    for (let fs = 11.5; fs >= 9.5; fs -= 0.5) {
+      const [p1, rem1] = splitFitLine(l1, rawReason, fs);
+      if (!rem1) {
+        l2.textContent = '';
+        l3.textContent = '';
+        placed = true;
+        break;
+      }
+      const [p2, rem2] = splitFitLine(l2, rem1, fs);
+      if (!rem2) {
+        l3.textContent = '';
+        placed = true;
+        break;
+      }
+    }
+
+    // 3줄 이상이면 1·2번 줄은 10.5px로 점선 위에 고정하고, 나머지는 둘째 점선 아래 빈 공간으로 내려 쭉 이어짐
+    if (!placed) {
+      const [, rem1] = splitFitLine(l1, rawReason, 10.5);
+      const [, rem2] = splitFitLine(l2, rem1, 10.5);
+      l3.textContent = rem2;
+      let fs3 = 9.8;
+      l3.style.fontSize = fs3 + 'px';
+      while (l3.scrollHeight > l3.clientHeight && fs3 > 6.5) {
+        fs3 -= 0.5;
+        l3.style.fontSize = fs3 + 'px';
+      }
+    }
+
+    document.getElementById('pvNick').textContent = n ? `by. ${n}` : '';
+  }
+
+  let isSubmitting = false;
+
+  // --- 장소 사진 (선택) : 고른 사진을 브라우저에서 바로 압축해 Base64로 준비 ---
+  let photoDataUrl = '';
+  let photoBusy = false;
+
+  function showPhotoState() {
+    const picker = document.getElementById('photoPicker');
+    const box = document.getElementById('photoPreviewBox');
+    if (!picker || !box) return;
+    if (photoDataUrl) {
+      picker.style.display = 'none';
+      box.style.display = 'block';
+      document.getElementById('photoPreviewImg').src = photoDataUrl;
+      const kb = Math.round(photoDataUrl.length * 3 / 4 / 1024);
+      document.getElementById('photoPreviewInfo').textContent = `사진 준비 완료 · 약 ${kb}KB`;
+    } else if (photoBusy) {
+      picker.style.display = 'flex';
+      picker.textContent = '⏳ 사진 줄이는 중...';
+      box.style.display = 'none';
+    } else {
+      picker.style.display = 'flex';
+      picker.textContent = '📷 사진 선택하기';
+      box.style.display = 'none';
+      document.getElementById('photoPreviewImg').removeAttribute('src');
+    }
+  }
+
+  function onPhotoPicked(ev) {
+    const input = ev.target;
+    const file = input.files && input.files[0];
+    if (!file) return;
+    if (!/^image\//i.test(file.type || '')) {
+      alert('이미지 파일만 올릴 수 있어요.');
+      input.value = '';
+      return;
+    }
+    if (file.size > 25 * 1024 * 1024) {
+      alert('사진이 너무 커요(25MB 초과). 다른 사진을 골라 주세요.');
+      input.value = '';
+      return;
+    }
+    photoBusy = true;
+    photoDataUrl = '';
+    showPhotoState();
+    compressImageFile(file).then(dataUrl => {
+      photoDataUrl = dataUrl;
+      photoBusy = false;
+      showPhotoState();
+    }).catch(() => {
+      photoBusy = false;
+      photoDataUrl = '';
+      showPhotoState();
+      alert('이 사진은 브라우저에서 읽지 못했어요. JPG·PNG 사진으로 다시 시도해 주세요.');
+    }).then(() => {
+      input.value = '';
+    });
+  }
+
+  function removePhoto() {
+    photoDataUrl = '';
+    photoBusy = false;
+    const input = document.getElementById('photoInput');
+    if (input) input.value = '';
+    showPhotoState();
+  }
+
+  // 최대 변 1000px 이하 · JPEG 품질 0.78(필요하면 더 낮춤) · 150KB 안팠으로 자동 압축
+  function compressImageFile(file) {
+    const MAX_SIDE = 1000;
+    const MAX_CHARS = 200000; // Base64 문자열 길이 상한 (약 150KB)
+    return new Promise((resolve, reject) => {
+      const draw = (src, w, h) => {
+        try {
+          let dataUrl = '';
+          const sides = [MAX_SIDE, 800, 640];
+          for (let s = 0; s < sides.length; s++) {
+            const scale = Math.min(1, sides[s] / Math.max(w, h));
+            const cw = Math.max(1, Math.round(w * scale));
+            const ch = Math.max(1, Math.round(h * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = cw;
+            canvas.height = ch;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF'; // 부명 PNG도 하얀 바탕으로
+            ctx.fillRect(0, 0, cw, ch);
+            ctx.drawImage(src, 0, 0, cw, ch);
+            let q = 0.78;
+            dataUrl = canvas.toDataURL('image/jpeg', q);
+            while (dataUrl.length > MAX_CHARS && q > 0.46) {
+              q -= 0.06;
+              dataUrl = canvas.toDataURL('image/jpeg', q);
+            }
+            if (dataUrl.length <= MAX_CHARS) break;
+          }
+          resolve(dataUrl);
+        } catch (err) {
+          reject(err);
+        }
+      };
+      const viaImg = () => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          draw(img, img.naturalWidth || img.width, img.naturalHeight || img.height);
+          URL.revokeObjectURL(url);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error('decode failed'));
+        };
+        img.src = url;
+      };
+      if (window.createImageBitmap) {
+        let p;
+        try {
+          p = createImageBitmap(file, { imageOrientation: 'from-image' });
+        } catch (_) {
+          viaImg();
+          return;
+        }
+        p.then(bmp => {
+          draw(bmp, bmp.width, bmp.height);
+          if (bmp.close) bmp.close();
+        }).catch(viaImg);
+      } else {
+        viaImg();
+      }
+    });
+  }
+
+  // 구글 시트(Apps Script) 스키마를 건드리지 않도록 저장하는 기존 필드만 골라 보낸다
+  // 사진(imageData)은 있을 때만 덧붙인다 — 서버 코드 업데이트 전에도 글 저장은 그대로 동작한다
+  function postNest(item) {
+    const payload = {
+      id: item.id,
+      action: item.action,
+      region: item.region,
+      area: item.area,
+      placeName: item.placeName,
+      reason: item.reason,
+      nick: item.nick,
+      lat: item.lat,
+      lng: item.lng,
+      createdAt: item.createdAt
+    };
+    if (item.imageData) payload.imageData = item.imageData;
+    return fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }).then(res => {
+      // 사진 저장이 서버에서 실패하면 콘솔에만 원인을 남긴다 (글 저장은 그대로 유지)
+      try {
+        return res.json().then(j => {
+          if (j && j.imageError) console.warn('사진 저장 실패:', j.imageError);
+          return j;
+        }).catch(() => res);
+      } catch (_) {
+        return res;
+      }
+    });
+  }
+
+  async function submitForm() {
+    if (isSubmitting) return;
+
+    const region = document.getElementById('region').value;
+    const area = document.getElementById('area').value.trim();
+    const placeName = document.getElementById('placeName').value.trim();
+    const reason = document.getElementById('reason').value.trim();
+    const nick = document.getElementById('nick').value.trim() || '익명의 둥지지기';
+
+    if (!area || !placeName || !reason) {
+      alert('동네, 장소 이름, 추천 이유를 모두 입력해 주세요!');
+      return;
+    }
+    if (photoBusy) {
+      alert('사진을 줄이는 중이에요. 잠시 후 다시 눌러 주세요!');
+      return;
+    }
+
+    isSubmitting = true;
+    const btn = document.getElementById('submitBtn');
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = '등록 중...';
+    }
+
+    const center = REGION_CENTERS[region] || [37.5665, 126.978];
+    const item = {
+      id: "n_" + Date.now(),
+      action: "add",
+      region, area, placeName, reason: encodeReason(selectedCat, reason), nick,
+      lat: marker ? marker.getPosition().getLat() : center[0],
+      lng: marker ? marker.getPosition().getLng() : center[1],
+      placeUrl: pickedPlaceUrl || '',
+      imageData: photoDataUrl || '',
+      createdAt: new Date().toISOString()
+    };
+
+    // 1. 즉시 로컬 목록 반영 + 확인 팝업 띄우기 (대기 없음!)
+    allNests.push(item);
+    if (!API_URL) {
+      saveLocalNests(allNests);
+    }
+    renderPublic();
+
+    document.getElementById('doneModalDesc').innerHTML =
+      `<strong>${escapeHtml(placeName)}</strong> 둥지가 지도에 올라갔어요!<br/>다른 분들이 남긴 둥지도 함께 구경해 볼까요?`;
+    document.getElementById('doneModal').classList.add('show');
+
+    // 폼 초기화 (중복 등록 방지)
+    document.getElementById('placeName').value = '';
+    document.getElementById('reason').value = '';
+    document.getElementById('nick').value = '';
+    pickedPlaceUrl = '';
+    removePhoto();
+    updatePreview();
+
+    // 2. 백그라운드에서 구글 시트 저장 및 동기화
+    if (API_URL) {
+      try {
+        await postNest(item);
+        await loadNests();
+      } catch (_) {}
+    }
+
+    isSubmitting = false;
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '🪺 내 둥지 남기기';
+    }
+  }
+
+  function closeDoneModal() {
+    document.getElementById('doneModal').classList.remove('show');
+  }
+
+  function goToPublicMap() {
+    closeDoneModal();
+    const mapTabBtn = document.querySelectorAll('.tab-btn')[1];
+    switchTab('map', mapTabBtn);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  renderCatButtons();
+  updatePreview();
+
+  function openIntroModal() {
+    document.getElementById('introModal').classList.add('show');
+  }
+  function closeIntroModal() {
+    document.getElementById('introModal').classList.remove('show');
+    try { sessionStorage.setItem('staywell_intro_seen_v2', '1'); } catch (_) {}
+  }
+  try {
+    if (!sessionStorage.getItem('staywell_intro_seen_v2')) {
+      setTimeout(openIntroModal, 250);
+    }
+  } catch (_) {}
+
+  function openCommentModal(normName) {
+    activeCommentPlaceKey = normName;
+    const info = window._placeMap[normName] || { placeName: normName, region: '', area: '' };
+    document.getElementById('cmtPlaceTitle').textContent = info.placeName || normName;
+    document.getElementById('cmtPlaceSub').textContent = [info.region, info.area].filter(Boolean).join(' · ');
+    renderCommentModalList();
+    document.getElementById('commentModal').classList.add('show');
+  }
+
+  function closeCommentModal() {
+    document.getElementById('commentModal').classList.remove('show');
+    activeCommentPlaceKey = null;
+  }
+
+  function renderCommentModalList() {
+    const cmts = getCommentsForPlace(activeCommentPlaceKey);
+    const box = document.getElementById('cmtListBox');
+    if (!cmts.length) {
+      box.innerHTML = '<div class="empty-box" style="padding:18px 10px;">아직 첫 번째 철새 한마디가 없어요.<br/>이 장소에 대한 한마디를 남겨보세요!</div>';
+      return;
+    }
+    box.innerHTML = cmts.slice().reverse().map(c => {
+      const dec = decodeComment(c);
+      const dt = String(c.createdAt || '').slice(0, 10);
+      return `
+        <div class="comment-item">
+          <img class="comment-bird" src="${dec.birdSrc}" alt="철새" />
+          <div class="comment-body">
+            <div class="comment-meta"><strong>${escapeHtml(c.nick || '지나가는 철새')}</strong>${dt ? ` · ${dt}` : ''}</div>
+            <div class="comment-text">${escapeHtml(dec.text)}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  let isSubmittingComment = false;
+  async function submitComment() {
+    if (isSubmittingComment || !activeCommentPlaceKey) return;
+    const text = document.getElementById('cmtText').value.trim();
+    const nick = document.getElementById('cmtNick').value.trim() || '지나가는 철새';
+    if (!text) {
+      alert('댓글 내용을 입력해 주세요!');
+      return;
+    }
+    isSubmittingComment = true;
+    const btn = document.getElementById('cmtSubmitBtn');
+    if (btn) { btn.disabled = true; btn.textContent = '등록 중...'; }
+
+    const info = window._placeMap[activeCommentPlaceKey] || {};
+    const birdIdx = Math.floor(Math.random() * BIRD_FILES.length) + 1;
+    const item = {
+      id: "c_" + Date.now(),
+      action: "add",
+      region: "__COMMENT__",
+      area: info.area || "",
+      placeName: activeCommentPlaceKey,
+      reason: encodeComment(birdIdx, text),
+      nick,
+      lat: info.lat || "",
+      lng: info.lng || "",
+      createdAt: new Date().toISOString()
+    };
+
+    allComments.push(item);
+    if (!API_URL) {
+      const combined = [...allNests, ...allComments];
+      saveLocalNests(combined);
+    }
+    document.getElementById('cmtText').value = '';
+    renderCommentModalList();
+    renderPublic();
+
+    if (API_URL) {
+      try {
+        await postNest(item);
+        await loadNests();
+      } catch (_) {}
+    }
+
+    isSubmittingComment = false;
+    if (btn) { btn.disabled = false; btn.textContent = '💬 철새 한마디 남기기'; }
+  }
+
+  // 카카오맵 SDK 준비 → 두 지도 생성(이천시 기본 + 전국) → 둥지 목록 로드
+  if (window.kakao && kakao.maps) {
+    kakao.maps.load(() => {
+      try {
+        kakaoPlaces = new kakao.maps.services.Places();
+        kakaoGeocoder = new kakao.maps.services.Geocoder();
+      } catch (_) {}
+      initMaps();
+      kakaoReady = true;
+      kakaoQueue.splice(0).forEach(cb => { try { cb(); } catch (_) {} });
+    });
+  } else {
+    console.warn('카카오맵 SDK를 불러오지 못했어요.');
+  }
+
+  loadNests();
+</script>
+
+
+<div class="modal-backdrop" id="introModal">
+  <div class="modal-box" style="text-align:left;max-width:410px;">
+    <div style="text-align:center;font-size:34px;margin-bottom:4px;">🐦 🪺</div>
+    <h3 style="text-align:center;margin-bottom:12px;">잠시 살아도 잘 살도록</h3>
+    <div style="background:#FAF6EC;border-radius:14px;padding:12px 14px;margin-bottom:10px;">
+      <div style="font-weight:700;font-size:13.5px;color:#245943;margin-bottom:3px;">🐦 철새는 우리들이에요</div>
+      <div style="font-size:13px;color:#4A3520;line-height:1.5;">학업, 취업, 이직 등으로 한 동네에 잠시 머무는 우리들의 모습이에요. 잠깐 머물다 떠나더라도 그 시간만큼은 잘 살기를 바라는 마음을 담았어요.</div>
+    </div>
+    <div style="background:#FAF6EC;border-radius:14px;padding:12px 14px;margin-bottom:16px;">
+      <div style="font-weight:700;font-size:13.5px;color:#D07D3E;margin-bottom:3px;">🪺 둥지는 나만의 아지트예요</div>
+      <div style="font-size:13px;color:#4A3520;line-height:1.5;">내가 잘 아는 동네의 최애 장소를 ‘둥지’로 남겨주세요. 내가 남긴 둥지가 다른 철새에게 따뜻한 쉼터가 되고, 우리도 서로의 둥지를 보며 낯선 동네를 여행할 수 있어요.</div>
+    </div>
+    <button class="btn" style="width:100%;padding:13px;font-size:15px;" onclick="closeIntroModal()">좋아요, 내 둥지 남기러 가기</button>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="commentModal" onclick="if(event.target===this) closeCommentModal()">
+  <div class="modal-box" style="max-width:420px;text-align:left;padding:22px 18px 18px;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+      <div>
+        <div id="cmtPlaceSub" style="font-size:11.5px;color:#245943;font-weight:700;"></div>
+        <h3 id="cmtPlaceTitle" style="margin:2px 0 0;font-size:17px;">장소 댓글</h3>
+      </div>
+      <button type="button" class="btn btn-ghost" style="padding:5px 10px;font-size:12px;" onclick="closeCommentModal()">닫기</button>
+    </div>
+    <div class="comment-list" id="cmtListBox"></div>
+    <div class="comment-form">
+      <input type="text" id="cmtNick" placeholder="닉네임 (선택 · 미입력 시 지나가는 철새)" />
+      <textarea id="cmtText" rows="2" placeholder="이 장소에 대한 한마디나 팁을 남겨주세요!"></textarea>
+      <button type="button" class="btn" id="cmtSubmitBtn" style="width:100%;padding:11px;font-size:14px;" onclick="submitComment()">💬 철새 한마디 남기기</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="doneModal">
+  <div class="modal-box">
+    <div class="modal-icon">🪺</div>
+    <h3>내 둥지가 등록되었어요!</h3>
+    <p id="doneModalDesc">전국 둥지 지도에서 내 둥지와 다른 분들의 아지트를 확인해 보세요.</p>
+    <div class="modal-actions">
+      <button class="btn" style="padding:13px; font-size:15px;" onclick="goToPublicMap()">🗺️ 다른 둥지 확인하러 가기</button>
+      <button class="btn btn-ghost" style="padding:11px;" onclick="closeDoneModal()">하나 더 남기기</button>
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop" id="placeModal" onclick="if(event.target===this) closePlaceModal()">
+  <div class="modal-box" style="max-width:460px;text-align:left;padding:20px 16px 16px;max-height:88vh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+      <div>
+        <div id="pmSub" style="font-size:11.5px;color:#245943;font-weight:700;"></div>
+        <h3 id="pmTitle" style="margin:2px 0 0;font-size:18px;"></h3>
+      </div>
+      <button type="button" class="btn btn-ghost" style="padding:5px 10px;font-size:12px;" onclick="closePlaceModal()">닫기</button>
+    </div>
+
+    <button type="button" class="like-pill" id="pmLikeBtn" onclick="togglePlaceLike(placeModalKey)">
+      <span class="like-sticker" id="pmLikeSticker"></span>
+      <span class="like-txt">
+        <span class="like-count" id="pmLikeCount">아직 붙은 스티커가 없어요</span>
+        <span class="like-hint" id="pmLikeHint">마음에 들면 스티커를 붙여주세요</span>
+      </span>
+    </button>
+
+    <div id="pmPhotoBox" style="display:none;margin-top:12px;">
+      <div class="pm-photo">
+        <img id="pmPhoto" alt="장소 사진" loading="lazy" onclick="openLightbox()" />
+      </div>
+      <div class="pm-photo-nav" id="pmPhotoNav" style="display:none;">
+        <button type="button" class="pm-nav-btn" id="pmPrevBtn" onclick="movePlacePhoto(-1)">‹ 이전</button>
+        <span class="pm-photo-count" id="pmPhotoCount"></span>
+        <button type="button" class="pm-nav-btn" id="pmNextBtn" onclick="movePlacePhoto(1)">다음 ›</button>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:5px;">사진을 누르면 더 크게 볼 수 있어요</div>
+    </div>
+
+    <div id="pmReasons" class="reason-stack" style="margin-top:12px;"></div>
+
+    <div class="popup-actions" style="margin-top:12px;">
+      <button type="button" class="btn-comment" id="pmCommentBtn" onclick="openPlaceComments()">💬 철새 한마디 (0)</button>
+      <a class="btn-comment btn-kakao" id="pmNaverBtn" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">📍 지도로 보기</a>
+      <button type="button" class="btn-comment" onclick="focusFromModal()">🗺️ 지도에서 위치 보기</button>
+    </div>
+  </div>
+</div>
+
+<div class="lightbox" id="photoLightbox" onclick="closeLightbox()">
+  <button type="button" class="lightbox-close" onclick="event.stopPropagation(); closeLightbox();">✕</button>
+  <img id="lightboxImg" alt="장소 사진 크게 보기" onclick="event.stopPropagation()" />
+</div>
+</body>
+</html>
