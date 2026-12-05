@@ -770,7 +770,7 @@
     <div class="card">
       <div class="sec-title">1. 지도에서 장소 찾기</div>
       <div class="search-row">
-        <input type="text" id="q" placeholder="식당, 도서관, 카페, 동네 검색 (예: 이천시립도서관)" />
+        <input type="text" id="q" placeholder="전국 어디든 검색 (예: 토담추어탕 장평점, 설봉공원)" />
         <button class="btn" type="button" onclick="searchPlace()">검색</button>
       </div>
       <div id="searchResults"></div>
@@ -1737,45 +1737,121 @@
     } catch (_) {}
   }
 
+  let searchSeq = 0;   // 늦게 도착한 이전 검색 응답이 새 결과를 덮어쓰지 않도록
+
+  // 카카오 SDK가 아직 준비 중이면 준비될 때까지 잠깐 기다린다 (모바일·인앱 브라우저에서 바로 검색해도 동작하도록)
+  function waitForKakao(timeoutMs) {
+    return new Promise((resolve) => {
+      if (kakaoReady && kakaoPlaces) { resolve(true); return; }
+      let settled = false;
+      const finish = (ok) => { if (!settled) { settled = true; resolve(ok); } };
+      whenKakaoReady(() => finish(true));
+      setTimeout(() => finish(kakaoReady && !!kakaoPlaces), timeoutMs || 6000);
+    });
+  }
+
+  // onclick 속성에 안전하게 넣기 위한 작은따옴표 이스케이프
+  function jsAttr(value) {
+    return JSON.stringify(value == null ? '' : value).replace(/'/g, '&#39;');
+  }
+
+  function showNoResult(box) {
+    box.innerHTML = '<div class="sr-item"><strong>검색 결과가 없어요.</strong><div class="sr-sub">\'동네명 + 가게명\'으로 다시 검색하거나, 지도를 직접 눌러 위치를 찍어주세요!</div></div>';
+  }
+
   async function searchPlace() {
     const q = document.getElementById('q').value.trim();
     if (!q) return;
     const box = document.getElementById('searchResults');
+    const seq = ++searchSeq;
     box.style.display = 'block';
     box.innerHTML = '<div class="sr-item">검색 중...</div>';
 
-    if (kakaoReady && kakaoPlaces) {
-      const opts = { size: 10 };
-      if (map) { opts.location = map.getCenter(); opts.radius = 20000; }
-      kakaoPlaces.keywordSearch(q, (data, status) => {
-        if (status === kakao.maps.services.Status.ZERO_RESULT) {
-          kakaoPlaces.keywordSearch(q, (gData, gStatus) => handleKakaoResult(gData, gStatus, q, box));
-          return;
-        }
-        handleKakaoResult(data, status, q, box);
-      }, opts);
+    const ready = await waitForKakao(6000);
+    if (seq !== searchSeq) return;
+    if (!ready || !kakaoPlaces) {
+      // 카카오 SDK를 끝내 못 불러온 경우: 보조 검색으로 한 번 더 시도한다
+      fallbackNominatimSearch(q, box);
       return;
     }
-    fallbackNominatimSearch(q, box);
+
+    // 위치·반경 제한 없이 전국에서 이름으로 먼저 찾는다 (이천 근처 동명 가게 때문에
+    // 다른 지역의 같은 이름 지점이 아예 안 나오는 문제를 막기 위해 radius는 쓰지 않는다)
+    kakaoPlaces.keywordSearch(q, (data, status) => {
+      if (seq !== searchSeq) return;
+      if (status === kakao.maps.services.Status.OK && data.length) {
+        renderPlaceResults(data, q, box);
+      } else if (status === kakao.maps.services.Status.ZERO_RESULT) {
+        searchByAddress(q, box, seq);        // 가게명이 아니면 주소·동네로 한 번 더
+      } else {
+        fallbackNominatimSearch(q, box);     // 카카오 연결 자체가 실패했을 때만 보조 검색
+      }
+    }, { size: 15 });
   }
 
-  function handleKakaoResult(data, status, q, box) {
-    if (status === kakao.maps.services.Status.OK && data.length) {
-      box.innerHTML = data.slice(0, 10).map(it => {
-        const addr = it.road_address_name || it.address_name || '';
-        const cat = it.category_group_name ? ` · ${it.category_group_name}` : '';
-        return `
-          <div class="sr-item" onclick='pickResult(${it.y}, ${it.x}, ${JSON.stringify(it.place_name)}, ${JSON.stringify(addr)}, ${JSON.stringify(it.category_group_name || "")}, ${JSON.stringify(it.place_url || "")})'>
-            <strong>${escapeHtml(it.place_name)}</strong><span class="sr-sub">${escapeHtml(cat)}</span>
-            <div class="sr-sub">${escapeHtml(addr)}</div>
-          </div>
-        `;
-      }).join('');
-    } else if (status === kakao.maps.services.Status.ZERO_RESULT) {
-      box.innerHTML = '<div class="sr-item">검색 결과가 없어요. 지도를 직접 눌러 찍어주세요!</div>';
-    } else {
-      fallbackNominatimSearch(q, box);
-    }
+  // 동네명·주소 검색 보완: 키워드 결과가 없을 때 카카오 주소 검색으로 한 번 더 시도
+  function searchByAddress(q, box, seq) {
+    if (!kakaoGeocoder) { showNoResult(box); return; }
+    kakaoGeocoder.addressSearch(q, (data, status) => {
+      if (seq !== searchSeq) return;
+      if (status === kakao.maps.services.Status.OK && (data || []).length) {
+        renderAddressResults(data, q, box);
+      } else {
+        showNoResult(box);
+      }
+    });
+  }
+
+  // 이름이 정확히 같은 결과를 위로 올리고, 나머지는 카카오 정확도 순서를 그대로 둔다.
+  function normName(s) { return (s || '').replace(/\s+/g, '').toLowerCase(); }
+  function rankPlaceResults(data, q) {
+    const key = normName(q);
+    const score = (it) => {
+      const name = normName(it.place_name);
+      if (name === key) return 0;
+      if (name.startsWith(key)) return 1;
+      if (name.includes(key)) return 2;
+      return 3;
+    };
+    return data.slice().sort((a, b) => score(a) - score(b));
+  }
+
+  function renderPlaceResults(data, q, box) {
+    const seen = new Set();
+    const items = rankPlaceResults(data, q).filter(it => {
+      const k = `${it.place_name}|${it.road_address_name || it.address_name || ''}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    }).slice(0, 15);
+    if (!items.length) { showNoResult(box); return; }
+    box.innerHTML = items.map(it => {
+      const addr = it.road_address_name || it.address_name || '';
+      const cat = it.category_group_name ? ` · ${it.category_group_name}` : '';
+      return `
+        <div class="sr-item" onclick='pickResult(${it.y}, ${it.x}, ${jsAttr(it.place_name)}, ${jsAttr(addr)}, ${jsAttr(it.category_group_name || "")}, ${jsAttr(it.place_url || "")})'>
+          <strong>${escapeHtml(it.place_name)}</strong><span class="sr-sub">${escapeHtml(cat)}</span>
+          <div class="sr-sub">${escapeHtml(addr)}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderAddressResults(data, q, box) {
+    const items = (data || []).filter(it => it && it.x && it.y).slice(0, 15);
+    if (!items.length) { showNoResult(box); return; }
+    box.innerHTML = items.map(it => {
+      const addr = it.address_name || '';
+      const road = (it.road_address && it.road_address.address_name) || '';
+      const sub = road && road !== addr ? `${addr} · ${road}` : addr;
+      const label = addr || q;
+      return `
+        <div class="sr-item" onclick='pickResult(${it.y}, ${it.x}, ${jsAttr(label)}, ${jsAttr(addr || label)}, "", "")'>
+          <strong>${escapeHtml(label)}</strong><span class="sr-sub"> · 주소</span>
+          <div class="sr-sub">${escapeHtml(sub)}</div>
+        </div>
+      `;
+    }).join('');
   }
 
   async function fallbackNominatimSearch(q, box) {
@@ -1783,7 +1859,7 @@
       const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(q)}&countrycodes=kr&limit=5&accept-language=ko`);
       const list = await res.json();
       if (!list.length) {
-        box.innerHTML = '<div class="sr-item">검색 결과가 없어요. 지도를 직접 눌러 찍어주세요!</div>';
+        showNoResult(box);
         return;
       }
       box.innerHTML = list.map(it => `
@@ -1793,7 +1869,7 @@
         </div>
       `).join('');
     } catch (e) {
-      box.innerHTML = '<div class="sr-item">검색 연결에 실패했어요. 지도를 직접 탭해 주세요.</div>';
+      box.innerHTML = '<div class="sr-item"><strong>검색 연결에 실패했어요.</strong><div class="sr-sub">잠시 후 다시 시도하거나, 지도를 직접 눌러 위치를 찍어주세요!</div></div>';
     }
   }
 
